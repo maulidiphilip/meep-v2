@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+/* ink blue on exercise-book paper, with a marigold highlight */
+@theme {
+  --color-emerald-100: #dbe4ff;
+  --color-emerald-700: #2f4bb5;
+  --color-emerald-800: #1f3489;
+  --color-emerald-900: #14214f;
+  --color-stone-50: #faf9f4;
+  --color-amber-400: #ffbd2e;
+}
+h1, h2 { font-family: Georgia, "Times New Roman", serif; }
+:focus-visible { outline: 3px solid var(--color-amber-400); outline-offset: 2px; }
+.ruled { border-left: 3px double #d9534f; }
