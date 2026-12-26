@@ -49,3 +49,10 @@ export const tutorSubjects = pgTable("tutor_subjects", { id: id(), tutor: ref(()
 export const feedback = pgTable("customer_feedback", {
   id: id(), tutor: ref(() => tutors), name: text(), feedback: text(), createdAt: timestamp({ mode: "string" }).notNull().defaultNow(),
 });
+export const lessonDone = pgTable("lesson_done", {
+  id: id(), userId: text().notNull(), subtopic: ref(() => subtopics),
+}, (t) => [unique().on(t.userId, t.subtopic)]);
+export const attempts = pgTable("attempts", {
+  id: id(), userId: text().notNull(), test: ref(() => tests), answers: jsonb().$type<Record<string, string>>().notNull(),
+  score: integer().notNull(), total: integer().notNull(), createdAt: timestamp().notNull().defaultNow(),
+});
