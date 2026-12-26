@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { checkInternet, getForm3class, getForm4class, postStudentData } from './server-actions/actions';
 import store from "store2";
+import AuthButtons from "./_components/AuthButtons";
 
 export default function Page() {
   
@@ -64,16 +65,7 @@ export default function Page() {
         <h4 className="text-gray-700 text-center font-bold text-xl mt-8 mb-16">
           A website that simplifies what you learn in class to increase your understanding for best grades
         </h4>
-        <div className="mt-8 flex justify-between max-w-sm mx-auto gap-[100px]">
-          <button
-            className="bg-gray-700 text-gray-200 hover:text-green-600 hover:cursor-pointer font-semibold rounded-lg shadow-lg py-2 px-6"
-          >
-            <Link href="/sign-in">Login</Link>
-          </button>
-          <button className="bg-gray-700 px-6 text-gray-200 hover:text-green-600 hover:cursor-pointer font-semibold rounded-lg shadow-lg py-2">
-            <Link href="/sign-up">Register</Link>
-          </button>
-        </div>
+        <AuthButtons />
       </div>
     </div>
   );

@@ -1,256 +1,99 @@
 "use server";
 import { auth } from "@clerk/nextjs/server";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import * as t from "@/db/schema";
 
-const API = process.env.API_URL ?? "https://meep-app-api.onrender.com/api/v1";
+const FORM4 = "666bbcfd0ddf861bc3606b04";
+const FORM3 = "666bbd7b0ddf861bc3606b09";
 
+// Every exported function can be called from a browser, so each one checks the user.
+const signedIn = () => auth.protect();
 
-// Define a function to check the internet connection
-export async function checkInternet() {
-  try {
-    const response = await fetch(`${API}/class`);
-    if (response.ok) {
-      return true;
-    } else {
-      return false
-    }
-  } catch (error) {
-    return false;
-  }
+// The pages expect "_id", as the old API sent it.
+const out = ({ id, ...row }) => ({ _id: id, ...row });
+const find = async (table, ...where) => (await db.select().from(table).where(and(...where))).map(out);
+const byId = async (table, id) => (await find(table, eq(table.id, String(id))))[0] ?? null;
+const create = async (table, values) => out((await db.insert(table).values(values).returning())[0]);
+const fill = async (row, field, table) => row && { ...row, [field]: await byId(table, row[field]) };
+
+async function getClass(id) {
+  return { foundClass: await byId(t.classes, id), subjects: await find(t.subjects, eq(t.subjects.class, id)) };
 }
+// public: the landing page shows these
+export async function checkInternet() { return true; }
+export async function getForm4class() { return getClass(FORM4); }
+export async function getForm3class() { return getClass(FORM3); }
 
-// a function that gets all the tutors
 export async function getAllTutors() {
-  try {
-    const response = await fetch(`${API}/tutor/`);
-
-    const data = await response.json();
-      
-    return {data};
-  } catch (error) {
-    console.error("Error getting user progress:", error);
-  }
+  await signedIn();
+  return { data: await find(t.tutors) };
 }
-
-// a function that gets a tutor by Id
-export async function getTutorById(tutorId) {
-  try {
-    const response = await fetch(`${API}/tutor/${tutorId}`);
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error getting user progress:", error);
-  }
-}
-
-// a function that gets a subject by Id
-export async function getSubjectById(subjectId) {
-  try {
-    const response = await fetch(`${API}/subject/${subjectId}`);
-
-    const data = await response.json();
-
-    return data;
-  } catch (error) {
-    console.error("Error getting user progress:", error);
-  }
-}
-
-// a function that gets a subtopic by Id
-export async function getSubtopicById(subtopicId) {
-  console.log(subtopicId);
-  try {
-    const response = await fetch(`${API}/subtopics/${subtopicId}`);
-
-    const data = await response.json();
-    console.log(data)
-    return data;
-  } catch (error) {
-    console.error("Error getting user progress:", error);
-  }
-}
-
-// a function that gets a topic by Id
-export async function getTopicById(topicId) {
-  try {
-    const response = await fetch(`${API}/topic/${topicId}`);
-
-    const data = await response.json();
-    console.log(data); // display topic data
-    return data;
-  } catch (error) {
-    console.error("Error getting user progress:", error);
-  }
-}
-
-// write a function that gets a form 4 class
-export async function getForm4class() {
-  const form4ClassId = "666bbcfd0ddf861bc3606b04";
-
-  try {
-    const response = await fetch(`${API}/class/${form4ClassId}`);
-    
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error getting form 4 subjects : ", error);
-  }
-}
-
-// write a function that gets a form 3 class
-export async function getForm3class() {
-  const form3ClassId = "666bbd7b0ddf861bc3606b09";
-
-  try {
-    const response = await fetch(`${API}/class/${form3ClassId}`);
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error getting form 4 subjects : ", error);
-  }
-}
-
-// Function to post a comment
-export async function postComment(commentData) {
-  await auth.protect();
-  try {
-    const response = await fetch(`${API}/tut/feedback`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(commentData),
-    });
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error posting comment:", error);
-    throw error;
-  }
-}
-
-// Function to get customer feedback by tutor ID
-export async function getCustomerFeedbackByTutorId(tutorId) {
-  try {
-    const response = await fetch(`${API}/tut/feedback/customer/${tutorId}`);
-    
-    const data = await response.json();
-    // console.log(data);
-    return data;
-  
-  } catch (error) {
-    console.error("Error getting customer feedback by tutor ID:", error);
-    throw error;
-  }
-}
-
-// Function to get subject by class ID and subject name
-export async function getSubjectWithSubtopics(classId, subjectName) {
-  try {
-    const response = await fetch(`${API}/subject/${classId}/${subjectName}`);
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error getting subject with subtopics:", error);
-  }
-}
-
-
-// Function to get a test
-export async function getTestById(testId) {
-  try {
-    const response = await fetch(`${API}/test/${testId}`);
-    
-    const data = await response.json();
-    
-    return {data};
-  
-  } catch (error) {
-    console.error("Error in getting test by id:", error);
-    throw error;
-  }
-}
-
-// Function to post student data
-export async function postStudentData(user) {
-  await auth.protect();
-  console.log("called and username is " + user.username);
-  const studentData = {
-    stripe_student_id: user.id,
-    username: user.username,
-    firstname: user.firstName,
-    lastname: user.lastName,
+export async function getTutorById(id) {
+  await signedIn();
+  return {
+    tutor: await byId(t.tutors, id),
+    contacts: await find(t.contacts, eq(t.contacts.tutor, id)),
+    comments: await find(t.feedback, eq(t.feedback.tutor, id)),
+    subjects: await find(t.tutorSubjects, eq(t.tutorSubjects.tutor, id)),
   };
-
-  try {
-    const response = await fetch(`${API}/student`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(studentData),
-    });
-
-    const data = await response.json();
-
-    if (data.error) {
-      console.log(data);
-    } else {
-       // do nothing
-    }
-    return data;
-  } catch (error) {
-    console.error("Error posting student data:", error);
-    throw error;
-  }
 }
-
-// function to post student responses
-export async function postStudentResponse(responseData) {
-  await auth.protect();
-  try {
-      const response = await fetch(`${API}/student_test_response`, {
-          method: 'POST',
-          headers: {
-              'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(responseData),
-      });
-
-      const data = await response.json();
-      console.log(data);
-      return data;
-  } catch (error) {
-      console.error("Error posting student response:", error);
-  }
+export async function getSubjectById(id) {
+  await signedIn();
+  return { foundSubject: await fill(await byId(t.subjects, id), "class", t.classes), topics: await find(t.topics, eq(t.topics.subject, id)) };
 }
-
-// Function to get test score
+export async function getSubjectWithSubtopics(classId, name) {
+  await signedIn();
+  const [subject] = await find(t.subjects, eq(t.subjects.class, classId), eq(t.subjects.name, name));
+  if (!subject) return { message: "Subject not found" };
+  const topics = await Promise.all((await find(t.topics, eq(t.topics.subject, subject._id))).map(async (topic) => ({
+    ...topic, subject, subtopics: await find(t.subtopics, eq(t.subtopics.topic, topic._id)),
+  })));
+  return { foundSubject: await fill(subject, "class", t.classes), topics };
+}
+export async function getTopicById(id) {
+  await signedIn();
+  const topic = await fill(await fill(await byId(t.topics, id), "subject", t.subjects), "class", t.classes);
+  return { ...topic, subtopics: await find(t.subtopics, eq(t.subtopics.topic, id)), test: await find(t.tests, eq(t.tests.topic, id)) };
+}
+export async function getSubtopicById(id) {
+  await signedIn();
+  return {
+    foundSubtopic: await byId(t.subtopics, id),
+    notes: await find(t.introNotes, eq(t.introNotes.subtopic, id)),
+    videos: await find(t.videos, eq(t.videos.subtopic, id)),
+    quizzes: await find(t.quizzes, eq(t.quizzes.subtopic, id)),
+  };
+}
+export async function getTestById(id) {
+  await signedIn();
+  return { test: await fill(await byId(t.tests, id), "topic", t.topics), questions: await find(t.testQuestions, eq(t.testQuestions.test, id)) };
+}
+export async function getCustomerFeedbackByTutorId(id) {
+  await signedIn();
+  return find(t.feedback, eq(t.feedback.tutor, id));
+}
+export async function postComment({ name, feedback, tutor }) {
+  await signedIn();
+  return create(t.feedback, { name, feedback, tutor });
+}
+export async function postStudentData(user) {
+  const { userId } = await signedIn();
+  if ((await find(t.students, eq(t.students.stripe_student_id, userId))).length) return { error: "Already Available" };
+  return create(t.students, { stripe_student_id: userId, username: user?.username, firstname: user?.firstName, lastname: user?.lastName });
+}
+export async function postStudentResponse({ student_response, student, testQuestion }) {
+  const { userId } = await signedIn();
+  if ((await find(t.studentResponses, eq(t.studentResponses.userId, userId), eq(t.studentResponses.testQuestion, testQuestion))).length) return { error: "Already available" };
+  return create(t.studentResponses, { student_response, student, testQuestion, userId });
+}
 export async function getTestScore(studentId, testId) {
-  try {
-    const url = `${API}/test_score/${studentId}/test/${testId}`;
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
-    });
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error getting test score:", error);
-    throw error;
-  }
+  await signedIn();
+  const rows = await find(t.testPerformances, eq(t.testPerformances.student, studentId), eq(t.testPerformances.test, testId));
+  return Promise.all(rows.map(async (r) => fill(await fill(r, "student", t.students), "test", t.tests)));
 }
 
-// Function to post payment data
-// Payments are not built yet: every topic is open.
+// Payments come later: every topic is open.
 export async function postPayment() {}
 export async function updatePayment() {}
-export async function getPayment() {
-  return { isPaidFor: true };
-}
+export async function getPayment() { return { isPaidFor: true }; }
