@@ -42,7 +42,7 @@ export async function saveLesson(f: FormData) {
   await db.update(t.subtopics).set({
     subtopic_name: read(f, "name"), status: "draft", feedback: null,
     objective: String(f.get("objective")), example: String(f.get("example")), mistake: String(f.get("mistake")),
-    checks: q ? [{ q, options, answer, why: String(f.get("why")) }] : [],
+    checks: [...(q ? [{ q, options, answer, why: String(f.get("why")) }] : []), ...((await db.select().from(t.subtopics).where(eq(t.subtopics.id, id)))[0]?.checks?.slice(1) ?? [])],
   }).where(eq(t.subtopics.id, id));
 
   await db.delete(t.introNotes).where(eq(t.introNotes.subtopic, id));
