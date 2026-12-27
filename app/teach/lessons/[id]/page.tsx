@@ -2,12 +2,12 @@ import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import * as t from "@/db/schema";
-import { requireAdmin } from "@/lib/admin";
+import { requireRole } from "@/lib/roles";
 import { Page, button } from "@/lib/ui";
 import { saveLesson } from "../../actions";
 
 export default async function EditLesson({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requireRole("teacher", "admin");
   const { id } = await params;
   const [lesson] = await db.select().from(t.subtopics).where(eq(t.subtopics.id, id));
   if (!lesson) notFound();
