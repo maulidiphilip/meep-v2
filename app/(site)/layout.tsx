@@ -2,7 +2,7 @@ import { ClerkProvider, Show, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { getRole } from "@/lib/roles";
 
-const links = [["/learn", "Learn"], ["/progress", "Progress"], ["/tutors", "Tutors"]];
+const links = [["/learn", "Learn"], ["/library", "Library"], ["/progress", "Progress"], ["/tutors", "Tutors"]];
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const role = await getRole();
