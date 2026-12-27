@@ -14,6 +14,7 @@ export const topics = pgTable("topics", {
 });
 export const subtopics = pgTable("subtopics", {
   id: id(), topic: ref(() => topics), subtopic_name: text().notNull(),
+  status: text().$type<"draft" | "review" | "published">().notNull().default("published"), authorId: text(), feedback: text(),
   objective: text(), example: text(), mistake: text(),
   checks: jsonb().$type<{ q: string; options: string[]; answer: string; why: string }[]>(),
   description: text(), subtopic_img_url: text(), subtopic_video_url: text(),
@@ -30,7 +31,7 @@ export const quizzes = pgTable("quizzes", {
 });
 export const tests = pgTable("tests", { id: id(), topic: ref(() => topics), name: text() });
 export const testQuestions = pgTable("test_questions", {
-  id: id(), test: ref(() => tests), question: text(), answer: text().notNull(), options: jsonb().$type<string[]>(), explanation: text(), marks: integer().notNull(),
+  id: id(), test: ref(() => tests), question: text(), answer: text().notNull(), options: jsonb().$type<string[]>(), explanation: text(), status: text().notNull().default("published"), authorId: text(), marks: integer().notNull(),
 });
 export const students = pgTable("students", {
   id: id(), stripe_student_id: text().notNull().unique(), // holds the Clerk user id

@@ -10,7 +10,7 @@ export async function getCourse() {
   const [subjects, topics, lessons, done, classes] = await Promise.all([
     db.select().from(t.subjects).orderBy(asc(t.subjects.name)),
     db.select().from(t.topics).orderBy(asc(t.topics.number)),
-    db.select().from(t.subtopics).orderBy(asc(t.subtopics.id)),
+    db.select().from(t.subtopics).where(eq(t.subtopics.status, "published")).orderBy(asc(t.subtopics.id)),
     db.select().from(t.lessonDone).where(eq(t.lessonDone.userId, userId)),
     db.select().from(t.classes).orderBy(asc(t.classes.name)),
   ]);

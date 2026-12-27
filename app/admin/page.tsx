@@ -1,32 +1,24 @@
-import { clerkClient } from "@clerk/nextjs/server";
+import { count, eq } from "drizzle-orm";
+import Link from "next/link";
+import { db } from "@/db";
+import * as t from "@/db/schema";
 import { requireRole } from "@/lib/roles";
-import { Page, button, card } from "@/lib/ui";
-import { setRole } from "./actions";
+import { Page, card } from "@/lib/ui";
 
-export default async function Admin() {
-  const me = await requireRole("admin");
-  const client = await clerkClient();
-  const { data, totalCount } = await client.users.getUserList({ limit: 50, orderBy: "-created_at" });
+export default async function Overview() {
+  await requireRole("admin");
+  const n = async (q: Promise<{ n: number }[]>) => (await q)[0].n;
+  const stats = [
+    ["Lessons to review", await n(db.select({ n: count() }).from(t.subtopics).where(eq(t.subtopics.status, "review"))), "/admin/review"],
+    ["Questions to review", await n(db.select({ n: count() }).from(t.testQuestions).where(eq(t.testQuestions.status, "review"))), "/admin/review"],
+    ["Published lessons", await n(db.select({ n: count() }).from(t.subtopics).where(eq(t.subtopics.status, "published"))), "/teach"],
+    ["Tests taken", await n(db.select({ n: count() }).from(t.attempts)), "/admin"],
+  ] as const;
   return (
-    <Page title="Users and roles">
-      <p className="text-stone-600">Showing {data.length} of {totalCount} users.</p>
-      {data.map((u) => {
-        const role = String(u.publicMetadata.role ?? "student");
-        return (
-          <form key={u.id} action={setRole} className={`${card} flex flex-wrap items-center gap-3`}>
-            <span className="mr-auto break-all">{u.firstName ?? ""} {u.primaryEmailAddress?.emailAddress}</span>
-            <input type="hidden" name="userId" value={u.id} />
-            {u.id === me ? <strong>You ({role})</strong> : (
-              <>
-                <select key={role} name="role" defaultValue={role} aria-label="Role" className="rounded-lg border border-stone-300 p-3">
-                  <option value="student">Student</option><option value="teacher">Teacher</option><option value="admin">Admin</option>
-                </select>
-                <button className={button}>Save</button>
-              </>
-            )}
-          </form>
-        );
-      })}
+    <Page title="Overview">
+      <div className="grid grid-cols-2 gap-4">
+        {stats.map(([label, value, href]) => <Link key={label} href={href} className={card}><p className="text-4xl font-bold text-emerald-800">{value}</p><p>{label}</p></Link>)}
+      </div>
     </Page>
   );
 }

@@ -2,13 +2,13 @@ import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import * as t from "@/db/schema";
-import { requireRole } from "@/lib/roles";
+import { own } from "@/lib/own";
 import { Page, button } from "@/lib/ui";
-import { saveLesson } from "../../actions";
+import { deleteLesson, saveLesson, submitLesson } from "../../actions";
 
 export default async function EditLesson({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("teacher", "admin");
   const { id } = await params;
+  await own(id);
   const [lesson] = await db.select().from(t.subtopics).where(eq(t.subtopics.id, id));
   if (!lesson) notFound();
   const notes = await db.select().from(t.introNotes).where(eq(t.introNotes.subtopic, id));
@@ -29,6 +29,8 @@ export default async function EditLesson({ params }: { params: Promise<{ id: str
 
   return (
     <Page title="Edit lesson">
+      <p>Status: <strong>{lesson.status}</strong>. Saving returns it to draft, hidden from students.</p>
+      {lesson.feedback && <p className="rounded-xl bg-amber-100 p-4">Reviewer: {lesson.feedback}</p>}
       <form action={saveLesson} className="space-y-4">
         <input type="hidden" name="id" value={id} />
         {fields.map(([name, label, value]) => (
@@ -38,6 +40,8 @@ export default async function EditLesson({ params }: { params: Promise<{ id: str
         ))}
         <button className={button}>Save lesson</button>
       </form>
+      <form action={submitLesson}><input type="hidden" name="id" value={id} /><button className={button}>Send saved draft for review</button></form>
+      <details><summary>Delete lesson</summary><form action={deleteLesson} className="mt-2"><input type="hidden" name="id" value={id} /><button className="rounded-xl border border-red-600 p-3 text-red-700">Yes, delete it permanently</button></form></details>
     </Page>
   );
 }

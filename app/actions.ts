@@ -1,6 +1,6 @@
 "use server";
 import { auth } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import * as t from "@/db/schema";
@@ -9,7 +9,7 @@ export async function completeLesson(form: FormData) {
   const { userId } = await auth.protect();
   const subtopic = String(form.get("lesson"));
   const [lesson] = await db.select().from(t.subtopics).where(eq(t.subtopics.id, subtopic));
-  if (!lesson) return;
+  if (lesson?.status !== "published") return;
   await db.insert(t.lessonDone).values({ userId, subtopic }).onConflictDoNothing();
   redirect(`/topics/${lesson.topic}`);
 }
@@ -19,7 +19,7 @@ const clean = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 export async function submitTest(form: FormData) {
   const { userId } = await auth.protect();
   const test = String(form.get("test"));
-  const questions = await db.select().from(t.testQuestions).where(eq(t.testQuestions.test, test));
+  const questions = await db.select().from(t.testQuestions).where(and(eq(t.testQuestions.test, test), eq(t.testQuestions.status, "published")));
   const [row] = await db.select().from(t.tests).where(eq(t.tests.id, test));
   if (!row || !questions.length) return;
   const answers: Record<string, string> = {};

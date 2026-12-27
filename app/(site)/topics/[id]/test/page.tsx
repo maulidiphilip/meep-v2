@@ -14,7 +14,8 @@ export default async function Test({ params, searchParams }: Props) {
   const { attempt } = await searchParams;
   const [test] = await db.select().from(t.tests).where(eq(t.tests.topic, id));
   if (!test) return <Page title="Topic test"><p>No test for this topic yet.</p></Page>;
-  const questions = await db.select().from(t.testQuestions).where(eq(t.testQuestions.test, test.id));
+  const questions = await db.select().from(t.testQuestions).where(and(eq(t.testQuestions.test, test.id), eq(t.testQuestions.status, "published")));
+  if (!questions.length) return <Page title="Topic test"><p>No test for this topic yet.</p></Page>;
   const [result] = attempt
     ? await db.select().from(t.attempts).where(and(eq(t.attempts.id, attempt), eq(t.attempts.userId, userId), eq(t.attempts.test, test.id)))
     : [];
