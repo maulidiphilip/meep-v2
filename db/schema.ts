@@ -59,3 +59,12 @@ export const attempts = pgTable("attempts", {
   id: id(), userId: text().notNull(), test: ref(() => tests), answers: jsonb().$type<Record<string, string>>().notNull(),
   score: integer().notNull(), total: integer().notNull(), createdAt: timestamp().notNull().defaultNow(),
 });
+export const resources = pgTable("resources", {
+  id: id(), subject: ref(() => subjects), title: text().notNull(), url: text(), file: text(),
+  status: text().$type<"review" | "published" | "rejected">().notNull(), authorId: text().notNull(),
+  createdAt: timestamp().notNull().defaultNow(),
+});
+export const writtenQuestions = pgTable("written_questions", {
+  id: id(), topic: ref(() => topics), question: text().notNull(), marks: integer().notNull(),
+  points: jsonb().$type<string[]>().notNull(),
+});
