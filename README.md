@@ -87,4 +87,4 @@ The tests cover permission rules and mistake tracking. There are no end-to-end t
 
 MEep is a rebuild of a 2024 university final-year project, which used Next.js with a separate Express and MongoDB API. The rebuild brings both into one application on PostgreSQL. It was built with AI assistance.
 
-<!-- Add the names of your original teammates here. -->
+philip
