@@ -21,6 +21,7 @@ export default async function Topic({ params }: { params: Promise<{ id: string }
         ))}
       </ol>
       <Link href={`/topics/${id}/test`} className={button}>Take the topic test</Link>
+      <Link href={`/topics/${id}/written`} className="ml-4 underline">Practise written answers</Link>
     </Page>
   );
 }

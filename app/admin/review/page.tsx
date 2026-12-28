@@ -20,15 +20,23 @@ function Decide({ id, kind }: { id: string; kind: string }) {
 export default async function Review() {
   await requireRole("admin");
   const lessons = await db.select().from(t.subtopics).where(eq(t.subtopics.status, "review"));
+  const files = await db.select().from(t.resources).where(eq(t.resources.status, "review"));
   const questions = await db.select().from(t.testQuestions).where(eq(t.testQuestions.status, "review"));
   return (
     <Page title="Review queue">
-      {!lessons.length && !questions.length && <p>Nothing is waiting.</p>}
+      {!lessons.length && !questions.length && !files.length && <p>Nothing is waiting.</p>}
       {lessons.map((l) => (
         <div key={l.id} className={card}>
           <h2 className="text-xl">{l.subtopic_name}</h2>
           <Link href={`/teach/lessons/${l.id}`} className="underline">Read the lesson</Link>
           <Decide id={l.id} kind="lesson" />
+        </div>
+      ))}
+      {files.map((r) => (
+        <div key={r.id} className={card}>
+          <h2 className="text-xl">{r.title}</h2>
+          <a href={r.url ?? `/library/${r.id}/file`} target="_blank" rel="noreferrer" className="underline">Open and check it</a>
+          <Decide id={r.id} kind="resource" />
         </div>
       ))}
       {questions.map((q) => (
